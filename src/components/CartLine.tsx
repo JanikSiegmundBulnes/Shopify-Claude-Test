@@ -1,4 +1,4 @@
-import { MAX_QUANTITY, lineTotal, type CartItem } from '../lib/cart'
+import { MAX_QUANTITY, lineSavings, lineTotal, type CartItem } from '../lib/cart'
 import { sizedImage } from '../lib/image'
 import { formatMoney } from '../lib/money'
 import { useCartStore } from '../store/cartStore'
@@ -8,6 +8,7 @@ export function CartLine({ item, onOpenProduct }: { item: CartItem; onOpenProduc
   const setQuantity = useCartStore((s) => s.setQuantity)
   const removeItem = useCartStore((s) => s.removeItem)
   const dismissPriceChange = useCartStore((s) => s.dismissPriceChange)
+  const saved = lineSavings(item)
   const hasPriceChanged = item.previousUnitPriceCents !== null && item.previousUnitPriceCents !== item.unitPriceCents
 
   return (
@@ -26,9 +27,20 @@ export function CartLine({ item, onOpenProduct }: { item: CartItem; onOpenProduc
             <p className="line-clamp-2 text-sm leading-snug font-medium">{item.productTitle}</p>
             {item.variantTitle && <p className="mt-0.5 text-xs text-stone-500">{item.variantTitle}</p>}
           </div>
-          <p className="flex-none text-sm font-semibold tabular-nums">{formatMoney(lineTotal(item), item.currency)}</p>
+          <div className="flex-none text-right tabular-nums">
+            <p className={`text-sm font-semibold ${saved > 0 ? 'text-rose-600' : ''}`}>{formatMoney(lineTotal(item), item.currency)}</p>
+            {saved > 0 && (
+              <s className="block text-xs text-stone-400">
+                <span className="sr-only">Was </span>
+                {formatMoney(lineTotal(item) + saved, item.currency)}
+              </s>
+            )}
+          </div>
         </div>
 
+        {saved > 0 && (
+          <p className="mt-1 text-xs font-medium text-rose-600">You save {formatMoney(saved, item.currency)}</p>
+        )}
         {!item.isAvailable && <p className="mt-1 text-xs font-medium text-rose-600">Sold out — will be skipped at checkout</p>}
         {hasPriceChanged && (
           <p className="mt-1 text-xs text-amber-700">

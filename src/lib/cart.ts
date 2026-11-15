@@ -81,6 +81,12 @@ export function lineTotal(item: CartItem): number {
   return item.unitPriceCents * item.quantity
 }
 
+/** Amount saved on this line versus its compare-at ("was") price. Never negative. */
+export function lineSavings(item: CartItem): number {
+  if (!item.compareAtCents || item.compareAtCents <= item.unitPriceCents) return 0
+  return (item.compareAtCents - item.unitPriceCents) * item.quantity
+}
+
 export function itemCount(items: CartItem[]): number {
   return items.reduce((n, i) => n + i.quantity, 0)
 }
@@ -107,7 +113,7 @@ export function groupByStore(items: CartItem[]): CartGroup[] {
     g.items.push(item)
     g.itemCount += item.quantity
     g.subtotalCents += lineTotal(item)
-    if (item.compareAtCents) g.savingsCents += (item.compareAtCents - item.unitPriceCents) * item.quantity
+    g.savingsCents += lineSavings(item)
     if (!item.isAvailable) g.hasUnavailableItems = true
   }
   for (const g of groups.values()) {
@@ -121,6 +127,16 @@ export function groupByStore(items: CartItem[]): CartGroup[] {
 export function totalsByCurrency(items: CartItem[]): Record<string, number> {
   const totals: Record<string, number> = {}
   for (const item of items) totals[item.currency] = (totals[item.currency] ?? 0) + lineTotal(item)
+  return totals
+}
+
+/** Discount savings keyed by currency; currencies with no savings are omitted. */
+export function savingsByCurrency(items: CartItem[]): Record<string, number> {
+  const totals: Record<string, number> = {}
+  for (const item of items) {
+    const saved = lineSavings(item)
+    if (saved > 0) totals[item.currency] = (totals[item.currency] ?? 0) + saved
+  }
   return totals
 }
 

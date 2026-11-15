@@ -5,7 +5,9 @@ import {
   createCartItem,
   groupByStore,
   itemCount,
+  lineSavings,
   reconcileWithCatalog,
+  savingsByCurrency,
   totalsByCurrency,
   type CartItem,
 } from './cart'
@@ -74,6 +76,23 @@ describe('cart grouping and totals', () => {
     )!
     expect(createCartItem(single, single.variants[0]!, 1).variantTitle).toBeNull()
     expect(item(product, 0, 1).variantTitle).toBe('Black / 8')
+  })
+})
+
+describe('savings', () => {
+  it('computes per-line savings and ignores stale compare-at prices', () => {
+    const line = item(product, 0, 2)
+    expect(lineSavings(line)).toBe(2 * 2000)
+    expect(lineSavings({ ...line, compareAtCents: null })).toBe(0)
+    expect(lineSavings({ ...line, compareAtCents: line.unitPriceCents - 500 })).toBe(0)
+  })
+
+  it('totals savings per currency and omits currencies without discounts', () => {
+    const items = [item(product, 0, 2), item(other, 0, 1), item(product, 2, 1)]
+    expect(savingsByCurrency(items)).toEqual({ USD: 4000, EUR: 2000 })
+    const undiscounted = { ...item(other, 0, 1), compareAtCents: null }
+    expect(savingsByCurrency([item(product, 0, 1), undiscounted])).toEqual({ USD: 2000 })
+    expect(savingsByCurrency([])).toEqual({})
   })
 })
 

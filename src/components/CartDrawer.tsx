@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { groupByStore, itemCount, totalsByCurrency } from '../lib/cart'
+import { groupByStore, itemCount, savingsByCurrency, totalsByCurrency } from '../lib/cart'
 import { formatMoney, formatMultiCurrency } from '../lib/money'
 import { useCartStore } from '../store/cartStore'
 import { CartLine } from './CartLine'
@@ -16,8 +16,8 @@ export function CartDrawer() {
   const groups = useMemo(() => groupByStore(items), [items])
   const totals = useMemo(() => totalsByCurrency(items), [items])
   const count = itemCount(items)
-  const savings = groups.reduce((n, g) => n + g.savingsCents, 0)
-  const isSingleCurrency = Object.keys(totals).length <= 1
+  const savings = useMemo(() => savingsByCurrency(items), [items])
+  const hasSavings = Object.keys(savings).length > 0
 
   const openProduct = (uid: string) => {
     closeCart()
@@ -70,6 +70,11 @@ export function CartDrawer() {
                   <div className="text-sm">
                     <span className="text-stone-500">Subtotal </span>
                     <span className="font-semibold tabular-nums">{formatMoney(g.subtotalCents, g.currency)}</span>
+                    {g.savingsCents > 0 && (
+                      <p className="text-xs font-medium text-rose-600">
+                        You save <span className="tabular-nums">{formatMoney(g.savingsCents, g.currency)}</span>
+                      </p>
+                    )}
                   </div>
                   {g.items.some((i) => i.isAvailable) ? (
                     <a
@@ -90,10 +95,10 @@ export function CartDrawer() {
           </div>
 
           <div className="space-y-3 border-t border-stone-200 bg-white p-5">
-            {savings > 0 && isSingleCurrency && (
-              <div className="flex justify-between text-sm text-rose-600">
-                <span>You save</span>
-                <span className="font-semibold tabular-nums">{formatMoney(savings, Object.keys(totals)[0] ?? 'USD')}</span>
+            {hasSavings && (
+              <div className="flex justify-between gap-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                <span>You save with discounts</span>
+                <span className="text-right font-semibold tabular-nums">{formatMultiCurrency(savings)}</span>
               </div>
             )}
             <div className="flex items-baseline justify-between">
