@@ -1,9 +1,10 @@
 import { foldText } from './normalize'
 import type { Category, Product } from './types'
 
-export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'discount' | 'title'
+export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'discount' | 'savings' | 'title'
 
 export const SORT_LABELS: Record<SortKey, string> = {
+  savings: 'Biggest savings',
   featured: 'Featured',
   newest: 'Newest',
   'price-asc': 'Price: low to high',
@@ -83,6 +84,16 @@ export function tokenize(query: string): string[] {
   return foldText(query).split(/\s+/).filter(Boolean)
 }
 
+/** Largest absolute saving (cents) across available variants; 0 if none. */
+export function maxSavingCents(p: Product): number {
+  let best = 0
+  for (const v of p.variants) {
+    if (!v.isAvailable || v.compareAtCents === null || v.compareAtCents <= v.priceCents) continue
+    best = Math.max(best, v.compareAtCents - v.priceCents)
+  }
+  return best
+}
+
 /** Products are expected in "featured" order (see interleaveByStore). */
 export function queryCatalog(products: Product[], f: CatalogFilters): Product[] {
   const tokens = tokenize(f.query)
@@ -98,6 +109,10 @@ export function queryCatalog(products: Product[], f: CatalogFilters): Product[] 
       return result.sort((a, b) => byAvailability(a, b) || b.minPriceCents - a.minPriceCents)
     case 'discount':
       return result.sort((a, b) => b.maxDiscountPct - a.maxDiscountPct || byAvailability(a, b))
+    case 'savings':
+      return result.sort(
+        (a, b) => maxSavingCents(b) - maxSavingCents(a) || a.title.localeCompare(b.title),
+      )
     case 'title':
       return result.sort((a, b) => a.title.localeCompare(b.title))
     case 'featured':

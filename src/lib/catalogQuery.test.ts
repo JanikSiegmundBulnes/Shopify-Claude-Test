@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_FILTERS, facetCounts, interleaveByStore, queryCatalog } from './catalogQuery'
+import { DEFAULT_FILTERS, facetCounts, interleaveByStore, maxSavingCents, queryCatalog } from './catalogQuery'
 import { normalizeProduct } from './normalize'
 import { rawProduct } from './testFixtures'
 import type { Product } from './types'
@@ -61,6 +61,28 @@ describe('queryCatalog', () => {
     const before = all.map((p) => p.id)
     q({ sort: 'price-asc' })
     expect(all.map((p) => p.id)).toEqual(before)
+  })
+})
+
+describe('maxSavingCents', () => {
+  const v = (id: number, price: string, compareAt: string, available: boolean) => ({
+    id, title: String(id), option1: String(id), option2: null, option3: null,
+    price, compare_at_price: compareAt, available,
+  })
+  const multi = normalizeProduct(
+    rawProduct({
+      id: 99,
+      title: 'Multi',
+      options: [{ name: 'Size', values: ['1', '2', '3'] }],
+      variants: [v(1, '10.00', '15.00', true), v(2, '10.00', '40.00', false), v(3, '10.00', '10.00', true)],
+    }),
+    { domain: 'a.com', name: 'a', currency: 'USD', description: '' },
+  )!
+  it('uses the largest saving among available variants only', () => {
+    expect(maxSavingCents(multi)).toBe(500)
+  })
+  it('is 0 without a saving', () => {
+    expect(maxSavingCents(a1)).toBe(0)
   })
 })
 
