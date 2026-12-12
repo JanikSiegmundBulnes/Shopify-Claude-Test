@@ -26,19 +26,33 @@
     ]
   },
   "hooks": {
-  "PreToolUse": [
-    {
-      "matcher": "Edit|Write|Bash",
-      "hooks": [
-        { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-checks.mjs\"" }
-      ]
-    }
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-checks.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-external-urls.mjs\""
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false
+  },
+  "enabledMcpjsonServers": [
+    "bazaar"
   ]
-},
-"sandbox": {
-  "enabled": true,
-  "failIfUnavailable": true,
-  "allowUnsandboxedCommands": false
-},
-  "enabledMcpjsonServers": ["bazaar"]
 }
